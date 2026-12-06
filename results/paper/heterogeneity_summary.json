@@ -1,0 +1,12 @@
+{
+  "n_observations": 120,
+  "n_datasets": 30,
+  "n_competing_methods": 19,
+  "global_learner_wald_chi2": 23.802994272144332,
+  "global_learner_F": 7.934331424048111,
+  "global_learner_df_num": 3,
+  "global_learner_df_den": 29,
+  "global_learner_p": 0.0005170315802382545,
+  "cluster_covariance": "CR1",
+  "reference_learner": "GNB"
+}
