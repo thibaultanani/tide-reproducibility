@@ -1,9 +1,15 @@
 # TiDE feature-selection benchmark
 
-Reproduction package for the TiDE feature-selection study. It contains the
-20 configurations in the main benchmark and the six individual TiDE
-ablations. Full TiDE is shared by the two analyses, giving 26 distinct
-configurations and 31,200 dataset–learner–repetition tasks.
+Reproduction package for the TiDE feature-selection study.
+
+- [Revised 80/20 benchmark](experiments/80-20/README.md) with one partition per
+  dataset, 20 benchmark configurations and seven TiDE variants, including
+  TiDE-Lite. This protocol uses the Date Fruit dataset and the corrected
+  search implementation.
+- [Historical v1.0.0 benchmark](https://github.com/thibaultanani/tide-reproducibility/releases/tag/v1.0.0)
+  with ten 60/20/20 partitions per dataset, 26 distinct configurations, and
+  31,200 archived tasks. The instructions below reproduce that release using
+  its Git tag.
 
 ## Code and data availability
 

@@ -11,10 +11,9 @@ from urllib.request import Request, urlopen
 import zipfile
 
 from benchmark_preprocessing import SPECS, prepare_one, sha
+from study import PANEL_DIRECTORIES, ROOT, dataset_entries
 
 
-ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "data_sources" / "manifest.json"
 METADATA = ROOT / "data_sources" / "source_metadata.json"
 
 
@@ -66,7 +65,8 @@ def verify(entry: dict, output: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw-dir", type=Path, default=ROOT / "data" / "raw")
-    parser.add_argument("--output", type=Path, default=ROOT / "data" / "benchmark30")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--dataset-panel", choices=PANEL_DIRECTORIES, default="historical")
     parser.add_argument(
         "--dataset",
         action="append",
@@ -78,8 +78,9 @@ def main() -> None:
         help="Verify an already prepared directory.",
     )
     args = parser.parse_args()
-    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    by_id = {entry["id"]: entry for entry in manifest["datasets"]}
+    if args.output is None:
+        args.output = ROOT / "data" / PANEL_DIRECTORIES[args.dataset_panel]
+    by_id = {entry["id"]: entry for entry in dataset_entries(args.dataset_panel)}
     if args.dataset and set(args.dataset) - by_id.keys():
         parser.error(
             "Unknown dataset IDs: "
@@ -104,7 +105,7 @@ def main() -> None:
             (args.output / subdirectory).mkdir(parents=True, exist_ok=True)
         specs = {spec[0]: spec for spec in SPECS}
         for entry in entries:
-            prepare_one(specs[entry["id"]], args.raw_dir, args.output)
+            prepare_one(specs[entry["id"]], args.raw_dir, args.output, entry=entry)
             verify(entry, args.output)
             print(f"Verified {entry['id']}", flush=True)
     else:

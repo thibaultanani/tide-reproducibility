@@ -34,6 +34,7 @@ class SearchResult:
     stop_reason: str
     checkpoints: tuple[Candidate, ...] = ()
     diagnostics: dict = field(default_factory=dict)
+    trajectory: tuple[Candidate, ...] = ()
 
 
 class BudgetedHoldout:
@@ -59,6 +60,12 @@ class BudgetedHoldout:
         )
         self.stability_penalty = float(stability_penalty)
         self.metric = metric
+        if self.stability_penalty and (
+            metric != "balanced_accuracy"
+            or not isinstance(evaluation_X, (list, tuple))
+            or len(evaluation_X) < 2
+        ):
+            raise ValueError("the paired BA penalty requires at least two CV folds")
         self.cache, self.archive = {}, {}
         self.cache_hits = 0
         self.checkpoint_evaluations = tuple(checkpoint_evaluations)
@@ -87,12 +94,13 @@ class BudgetedHoldout:
             for (fold_train_X, fold_eval_X), (fold_train_y, fold_eval_y) in zip(
                 self.evaluation_X, self.evaluation_y
             ):
+                indices = tuple(range(fold_train_X.shape[1]))
                 baseline = build_learner(self.learner_name, dataset_id=self.dataset_id)
-                baseline.fit(fold_train_X, fold_train_y)
+                baseline.fit(fold_train_X[:, indices], fold_train_y)
                 scores.append(
                     float(
                         balanced_accuracy_score(
-                            fold_eval_y, baseline.predict(fold_eval_X)
+                            fold_eval_y, baseline.predict(fold_eval_X[:, indices])
                         )
                     )
                 )
@@ -152,15 +160,11 @@ class BudgetedHoldout:
                     )
                 else:
                     raise ValueError(f"Unknown wrapper metric: {self.metric}")
-            # The optimization objective is the mean metric only.  In
-            # particular, a one-fold run has no dispersion estimate and must
-            # not acquire an implicit or NaN stability penalty.
             score = float(np.mean(scores))
             if self.stability_penalty:
                 deltas = np.asarray(scores) - self._baseline_fold_scores()
-                score = float(
-                    np.mean(deltas) - self.stability_penalty * np.std(deltas, ddof=1)
-                )
+                paired_se = float(np.std(deltas, ddof=1) / np.sqrt(len(deltas)))
+                score -= self.stability_penalty * paired_se
         else:
             model = build_learner(self.learner_name, dataset_id=self.dataset_id)
             model.fit(self.train_X[:, key], self.train_y)
@@ -222,6 +226,16 @@ class BudgetedHoldout:
             for _, (k, v) in sorted(self.archive.items())
         ]
 
+    def trajectory_step(self, subset):
+        key = tuple(sorted(subset))
+        return Candidate(
+            key,
+            {
+                "optimization_score": self.cache[key],
+                "checkpoint_evaluations": len(self.cache),
+            },
+        )
+
 
 class SFSSelector:
     name = "sfs"
@@ -252,6 +266,7 @@ class SFSSelector:
             checkpoint_evaluations,
         )
         selected = ()
+        trajectory = []
         while len(selected) < train_X.shape[1]:
             proposals = [
                 selected + (j,) for j in range(train_X.shape[1]) if j not in selected
@@ -265,12 +280,14 @@ class SFSSelector:
                     key=lambda i: (-scores[i], tuple(sorted(proposals[i]))),
                 )
             ]
+            trajectory.append(evaluator.trajectory_step(selected))
         return SearchResult(
             evaluator.candidates(self.name),
             len(evaluator.cache),
             evaluator.cache_hits,
             "completed" if len(selected) == train_X.shape[1] else "budget_exhausted",
             tuple(evaluator.checkpoints),
+            trajectory=tuple(trajectory),
         )
 
 
@@ -303,6 +320,7 @@ class SFFSSelector:
             checkpoint_evaluations,
         )
         selected = ()
+        trajectory = []
         while len(selected) < train_X.shape[1]:
             proposals = [
                 selected + (j,) for j in range(train_X.shape[1]) if j not in selected
@@ -316,6 +334,7 @@ class SFFSSelector:
                     key=lambda i: (-scores[i], tuple(sorted(proposals[i]))),
                 )
             ]
+            trajectory.append(evaluator.trajectory_step(selected))
             while len(selected) > 2:
                 removals = [
                     tuple(j for j in selected if j != drop) for drop in selected
@@ -327,6 +346,7 @@ class SFFSSelector:
                         evaluator.cache_hits,
                         "budget_exhausted",
                         tuple(evaluator.checkpoints),
+                        trajectory=tuple(trajectory),
                     )
                 previous = evaluator.archive.get(len(selected) - 1)
                 scores = [evaluator.evaluate(s) for s in removals]
@@ -339,12 +359,14 @@ class SFFSSelector:
                 ):
                     break
                 selected = best
+                trajectory.append(evaluator.trajectory_step(selected))
         return SearchResult(
             evaluator.candidates(self.name),
             len(evaluator.cache),
             evaluator.cache_hits,
             "completed" if len(selected) == train_X.shape[1] else "budget_exhausted",
             tuple(evaluator.checkpoints),
+            trajectory=tuple(trajectory),
         )
 
 
@@ -435,13 +457,15 @@ class LocalSearchSelector:
             stable_seed(self.name, dataset_id, learner_name)
         )
         p = train_X.shape[1]
-        while len(evaluator.cache) < budget:
+        evaluation_limit = min(budget, (1 << p) - 1)
+        partial_neighborhood_evaluations = 0
+        while len(evaluator.cache) < evaluation_limit:
             size = int(generator.integers(1, p + 1))
             current = tuple(
                 sorted(generator.choice(p, size=size, replace=False).tolist())
             )
             current_score = evaluator.evaluate(current)
-            while True:
+            while len(evaluator.cache) < evaluation_limit:
                 selected = set(current)
                 neighbors = [
                     tuple(sorted(selected | {j})) for j in range(p) if j not in selected
@@ -452,13 +476,18 @@ class LocalSearchSelector:
                     if len(current) > 1
                 ]
                 if not evaluator.can_evaluate(neighbors):
-                    return SearchResult(
-                        evaluator.candidates(self.name),
-                        len(evaluator.cache),
-                        evaluator.cache_hits,
-                        "budget_exhausted",
-                        tuple(evaluator.checkpoints),
+                    unseen = [
+                        neighbor for neighbor in neighbors
+                        if neighbor not in evaluator.cache
+                    ]
+                    remaining = evaluation_limit - len(evaluator.cache)
+                    sampled = generator.choice(
+                        len(unseen), size=remaining, replace=False
                     )
+                    for index in sampled:
+                        evaluator.evaluate(unseen[index])
+                    partial_neighborhood_evaluations = remaining
+                    break
                 scores = [evaluator.evaluate(neighbor) for neighbor in neighbors]
                 best_index = min(
                     range(len(neighbors)), key=lambda i: (-scores[i], neighbors[i])
@@ -466,12 +495,20 @@ class LocalSearchSelector:
                 if scores[best_index] <= current_score:
                     break
                 current, current_score = neighbors[best_index], scores[best_index]
+        stop_reason = (
+            "budget_exhausted"
+            if len(evaluator.cache) == budget
+            else "search_space_exhausted"
+        )
         return SearchResult(
             evaluator.candidates(self.name),
             len(evaluator.cache),
             evaluator.cache_hits,
-            "budget_exhausted",
+            stop_reason,
             tuple(evaluator.checkpoints),
+            diagnostics={
+                "partial_neighborhood_evaluations": partial_neighborhood_evaluations
+            },
         )
 
 
@@ -507,6 +544,7 @@ class SBSSelector:
         )
         selected = tuple(range(train_X.shape[1]))
         evaluator.evaluate(selected)
+        trajectory = [evaluator.trajectory_step(selected)]
         while len(selected) > 1:
             proposals = [
                 tuple(index for index in selected if index != removed)
@@ -521,6 +559,7 @@ class SBSSelector:
                     key=lambda index: (-scores[index], proposals[index]),
                 )
             ]
+            trajectory.append(evaluator.trajectory_step(selected))
         reason = "completed" if len(selected) == 1 else "budget_exhausted"
         return SearchResult(
             evaluator.candidates(self.name),
@@ -528,6 +567,7 @@ class SBSSelector:
             evaluator.cache_hits,
             reason,
             tuple(evaluator.checkpoints),
+            trajectory=tuple(trajectory),
         )
 
 
@@ -564,6 +604,7 @@ class SBFSSelector:
         feature_count = train_X.shape[1]
         selected = tuple(range(feature_count))
         evaluator.evaluate(selected)
+        trajectory = [evaluator.trajectory_step(selected)]
         best_by_size = {feature_count: evaluator.cache[selected]}
 
         while len(selected) > 1:
@@ -580,6 +621,7 @@ class SBFSSelector:
                     key=lambda index: (-removal_scores[index], removals[index]),
                 )
             ]
+            trajectory.append(evaluator.trajectory_step(selected))
             best_by_size[len(selected)] = max(
                 best_by_size.get(len(selected), -np.inf), evaluator.cache[selected]
             )
@@ -598,6 +640,7 @@ class SBFSSelector:
                         evaluator.cache_hits,
                         "budget_exhausted",
                         tuple(evaluator.checkpoints),
+                        trajectory=tuple(trajectory),
                     )
                 addition_scores = [
                     evaluator.evaluate(candidate) for candidate in additions
@@ -613,6 +656,7 @@ class SBFSSelector:
                 ):
                     break
                 selected = candidate
+                trajectory.append(evaluator.trajectory_step(selected))
                 best_by_size[candidate_size] = evaluator.cache[candidate]
 
         reason = "completed" if len(selected) == 1 else "budget_exhausted"
@@ -622,6 +666,7 @@ class SBFSSelector:
             evaluator.cache_hits,
             reason,
             tuple(evaluator.checkpoints),
+            trajectory=tuple(trajectory),
         )
 
 
@@ -873,6 +918,22 @@ class NSGA2Selector:
         )
 
 
+def _unseen_subset(cache, feature_count, draw):
+    """Draw a non-empty subset outside the cache or report an exhausted space."""
+    if len(cache) >= (1 << feature_count) - 1:
+        return None
+    for _ in range(10_000):
+        subset = draw()
+        if subset not in cache:
+            return subset
+
+    # A stalled sampler can miss unseen masks. Among the first len(cache) + 1
+    # non-empty binary masks at least one must still be available.
+    seen = {sum(1 << int(index) for index in subset) for subset in cache}
+    bits = next(mask for mask in range(1, len(cache) + 2) if mask not in seen)
+    return tuple(index for index in range(feature_count) if bits & (1 << index))
+
+
 class DifferentialEvolutionBinarySelector:
     """Binary DE/rand/1/bin using XOR differential mutation.
 
@@ -988,54 +1049,37 @@ class DifferentialEvolutionBinarySelector:
             stable_seed(getattr(self, "seed_name", self.name), dataset_id, learner_name)
         )
         p = train_X.shape[1]
-        self._active_budget = budget
+        self._active_budget = min(budget, (1 << p) - 1)
         self._initial_seen = set()
         population = self._initial_population(train_X, train_y, generator, p)
         for subset in population:
             evaluator.evaluate(subset)
+        stop_reason = "budget_exhausted"
         while len(evaluator.cache) < budget:
+            evaluations_before_generation = len(evaluator.cache)
             next_population = list(population)
-            offspring = []
-            offspring_children = set()
             for target_index, target in enumerate(population):
-                if len(evaluator.cache) + len(offspring) >= budget:
-                    break
                 if len(population) < 4:
                     break
                 child = self._offspring(population, target_index, evaluator, generator)
-                if child in evaluator.cache or child in offspring_children:
+                if len(evaluator.cache) >= budget and child not in evaluator.cache:
                     continue
-                offspring.append((target_index, child))
-                offspring_children.add(child)
-            if not offspring:
-                for _ in range(10_000):
-                    child = self._random_subset(generator, p)
-                    if child not in evaluator.cache:
-                        offspring.append((None, child))
-                        break
-                if not offspring:
-                    return SearchResult(
-                        evaluator.candidates(self.name),
-                        len(evaluator.cache),
-                        evaluator.cache_hits,
-                        "search_space_exhausted",
-                        tuple(evaluator.checkpoints),
-                    )
-            for _, child in offspring:
-                evaluator.evaluate(child)
-            for target_index, child in offspring:
-                if (
-                    target_index is not None
-                    and evaluator.cache[child]
-                    > evaluator.cache[population[target_index]]
-                ):
+                if evaluator.evaluate(child) > evaluator.cache[target]:
                     next_population[target_index] = child
             population = next_population
+            if len(evaluator.cache) == evaluations_before_generation:
+                subset = _unseen_subset(
+                    evaluator.cache, p, lambda: self._random_subset(generator, p)
+                )
+                if subset is None:
+                    stop_reason = "search_space_exhausted"
+                    break
+                evaluator.evaluate(subset)
         return SearchResult(
             evaluator.candidates(self.name),
             len(evaluator.cache),
             evaluator.cache_hits,
-            "budget_exhausted",
+            stop_reason,
             tuple(evaluator.checkpoints),
         )
 
@@ -1680,6 +1724,10 @@ class TideSelector:
         subset = self._indices(mask)
         return mask, evaluator.evaluate(subset)
 
+    def _random_subset(self, generator, feature_count):
+        mask = self._random_population(generator, 1, feature_count)[0]
+        return self._indices(self._nonempty(mask, generator))
+
     def _anova_seed(self, train_X, train_y, evaluator, generator):
         """TiDE's default fast ranking seed, evaluated with the common CV."""
         ranking = AnovaSelector().rank_features(train_X, train_y)
@@ -1838,10 +1886,11 @@ class TideSelector:
         if sfs_seed is not None:
             population[1] = sfs_seed
         scores = []
-        for mask in population:
+        for index, mask in enumerate(population):
             if len(evaluator.cache) >= budget:
                 break
-            mask, score = self._evaluate_mask(evaluator, mask, generator)
+            repaired_mask, score = self._evaluate_mask(evaluator, mask, generator)
+            population[index] = repaired_mask
             scores.append(score)
         population = population[: len(scores)]
         if len(population) < 4:
@@ -1856,23 +1905,23 @@ class TideSelector:
         self._tournament_sizes = []
         diagnostics = {
             "restart_count": 0,
+            "stagnation_evaluations": 0,
             "generation_count": 0,
             "entropy_min": float("inf"),
             "entropy_sum": 0.0,
         }
+        stop_reason = "budget_exhausted"
         while len(evaluator.cache) < budget:
+            evaluations_before_generation = len(evaluator.cache)
             entropy = self._entropy(population)
             diagnostics["generation_count"] += 1
             diagnostics["entropy_min"] = min(diagnostics["entropy_min"], entropy)
             diagnostics["entropy_sum"] += entropy
-            made_progress = False
             for current in range(len(population)):
                 if len(evaluator.cache) >= budget:
                     break
                 trial = self._trial(population, scores, current, entropy, generator)
-                cache_size = len(evaluator.cache)
                 trial, trial_score = self._evaluate_mask(evaluator, trial, generator)
-                made_progress = made_progress or len(evaluator.cache) > cache_size
                 accepted = (
                     trial_score >= scores[current]
                     if self.accept_equal_scores
@@ -1906,12 +1955,17 @@ class TideSelector:
                     refreshed.append(self._evaluate_mask(evaluator, mask, generator))
                 population = np.asarray([mask for mask, _ in refreshed], dtype=bool)
                 scores = [score for _, score in refreshed]
-            # Cached repeats are possible in the finite binary space.  TiDE
-            # does not count them against this benchmark's unique budget; add
-            # a fresh TiDE-style draw so the prescribed budget is reachable.
-            if len(evaluator.cache) < budget and not made_progress:
-                mask = self._random_population(generator, 1, feature_count)[0]
-                self._evaluate_mask(evaluator, mask, generator)
+            if len(evaluator.cache) == evaluations_before_generation:
+                subset = _unseen_subset(
+                    evaluator.cache,
+                    feature_count,
+                    lambda: self._random_subset(generator, feature_count),
+                )
+                if subset is None:
+                    stop_reason = "search_space_exhausted"
+                    break
+                evaluator.evaluate(subset)
+                diagnostics["stagnation_evaluations"] += 1
         diagnostics["entropy_mean_before_generation"] = (
             diagnostics["entropy_sum"] / diagnostics["generation_count"]
             if diagnostics["generation_count"]
@@ -1932,7 +1986,7 @@ class TideSelector:
             evaluator.candidates(self.name),
             len(evaluator.cache),
             evaluator.cache_hits,
-            "budget_exhausted",
+            stop_reason,
             tuple(evaluator.checkpoints),
             diagnostics,
         )

@@ -1,0 +1,67 @@
+# Revised TiDE benchmark
+
+This experiment compares 20 configurations across 30 binary classification
+datasets and four downstream learners (GNB, NC, OLS and DT). The revised panel
+replaces Authorship with [Date Fruit](../../data_sources/date_fruit.json).
+Date Fruit contains 898 fruits and 34 quantitative predictors. The positive
+class is Sukkary (204 observations).
+
+The experiment uses one stratified 80/20 Train–Test partition per dataset. Train
+combines the first archived Train and Validation splits. The original 20% Test
+split is held out during selection. The unpenalized benchmark uses mean
+balanced accuracy over the same five fixed stratified Train folds for all
+methods.
+
+- Wrappers return the best mask evaluated during their search. The budget is
+  10,000 distinct masks per task, including initialization. Sequential searches
+  may finish earlier. NSGA-II also minimizes cardinality during search.
+- Ranking methods select a prefix size from a rounded geometric grid using
+  rankings fitted separately within each fold. They refit their ranking on
+  all of Train before returning the selected prefix.
+- The learner is refitted on all of Train with the frozen mask and evaluated
+  against All features on the same Test split. The eight-configuration ablation
+  study adds TiDE-Lite to full TiDE and its six individual ablations.
+
+## Reproduce the benchmark
+
+From the repository root, use Python 3.12 on Linux or macOS and install the
+[pinned dependencies](../../requirements.txt).
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python scripts/prepare_data.py --dataset-panel revision
+python experiments/80-20/run_gnb_comparison.py --learners GNB NC OLS DT --lambda 0 --workers 24
+python experiments/80-20/run_ablations.py --workers 24
+python experiments/80-20/run_ablations.py --include-lite --workers 24
+```
+
+Preparation uses the original data providers and checks the raw files,
+prepared arrays and split hashes. Supply local source files with
+`--raw-dir` for offline preparation. Adjust `--workers` to fit the machine.
+Tasks run in separate processes with one numerical thread per worker.
+
+Outputs are written under `runs/80-20/`. The comparison generates
+`lambda0-comparison/ranking-overall.csv` and per-learner tables. The last
+ablation command reuses the first ablation run and generates
+`lambda0-ablations-with-lite/summary-overall.csv`. Each learner has a frozen
+selection plan, task-level results, and a protocol manifest with source and
+input hashes. To resume, rerun the same command with the same settings.
+
+The optional `--lambda 2` comparison subtracts twice the standard error
+of the five paired fold-level BA differences against All features from the
+mean Train-CV BA. Its results are written to separate directories.
+
+The [historical release](https://github.com/thibaultanani/tide-reproducibility/releases/tag/v1.0.0)
+contains the original 60/20/20 experiment and its archived results.
+
+## Check the implementation
+
+After installing the pinned packages, run the focused regression tests for mask
+repair, caching, stagnation and the Local Search budget from the repository root.
+
+```bash
+PYTHONPATH=src python -m unittest discover -s tests
+python scripts/prepare_data.py --dataset-panel revision --verify-only
+```

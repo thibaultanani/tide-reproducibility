@@ -1,0 +1,33 @@
+{
+  "replaces": "authorship",
+  "dataset": {
+    "id": "date_fruit",
+    "name": "Date Fruit",
+    "source_id": "DATEFRUIT",
+    "source": "Koklu et al. / Date Fruit",
+    "source_url": "https://www.muratkoklu.com/datasets/",
+    "download_url": "https://www.muratkoklu.com/datasets/vtdhnd06.php",
+    "citation_doi": "10.1155/2021/4793293",
+    "archive_member": "Date_Fruit_Datasets/Date_Fruit_Datasets.arff",
+    "raw_file": "date_fruit.arff",
+    "raw_sha256": "98d70c442ae18f437b5b1851175a749a0abf3ff3ced57f5098abaf6cd30ee419",
+    "license": "Author download with citation request; no separate data license stated in the archive.",
+    "n": 898,
+    "p": 34,
+    "n0": 694,
+    "n1": 204,
+    "target_mapping": {
+      "BERHI": 0,
+      "DEGLET": 0,
+      "DOKOL": 1,
+      "IRAQI": 0,
+      "ROTANA": 0,
+      "SAFAVI": 0,
+      "SOGAY": 0
+    },
+    "excluded_columns": [],
+    "constant_columns_removed": [],
+    "prepared_sha256": "aa282c2edda46a630b7992ebcaee4c7f0cbd2a1f13c1c2088ccef29a32b0ae64",
+    "splits_sha256": "82cc4b7ba8af7dc433bde012ea61b7635b66103dbdb8be3aa8e46aa4d5b27a49"
+  }
+}

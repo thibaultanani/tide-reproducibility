@@ -1,4 +1,4 @@
-"""Frozen transformations from the version 1.1.0 data preparation."""
+"""Benchmark data preparation and shared split generation."""
 
 import hashlib
 import io
@@ -81,6 +81,14 @@ SPECS = [
         "Multiclasse binarisée",
     ),
     (
+        "date_fruit",
+        "Date Fruit",
+        "DATEFRUIT",
+        "Food and agriculture",
+        "Observed",
+        "Binarised multiclass",
+    ),
+    (
         "steel_plates",
         "Steel Plates Fault",
         1504,
@@ -160,6 +168,7 @@ NOTES = {
     "bank32nh": "Simulation. Cible de régression binarisée à la moyenne dans la version OpenML publiée.",
     "puma32h": "Simulation robotique. Cible de régression binarisée à la moyenne dans la version OpenML publiée.",
     "authorship": "Version OpenML publiée : classe majoritaire originale contre les autres auteurs.",
+    "date_fruit": "Each row describes one fruit. Sukkary (DOKOL) is the positive class. Batch identifiers are unavailable.",
     "mfeat_fourier": "Une seule représentation de Multiple Features. Version OpenML publiée : un chiffre contre les autres.",
     "optdigits": "Version OpenML publiée : chiffre de la classe majoritaire originale contre les autres.",
     "waveform": "Simulation. Version OpenML publiée : classe majoritaire originale contre les autres.",
@@ -222,7 +231,7 @@ def load_arff(path, features=None):
     return df, types
 
 
-def prepare_one(spec, raw_root, out):
+def prepare_one(spec, raw_root, out, *, entry):
     slug, name, sid, domain, origin, target_kind = spec
     if isinstance(sid, int):
         desc = json.load(open(raw_root / f"{sid}.json"))
@@ -268,6 +277,14 @@ def prepare_one(spec, raw_root, out):
         source_url = desc["source_url"]
         download_url = desc["download_url"]
         license = desc["license"]
+    elif sid == "DATEFRUIT":
+        raw_file = raw_root / entry["raw_file"]
+        df, types = load_arff(raw_file)
+        target = "Class"
+        source = entry["source"]
+        source_url = entry["source_url"]
+        download_url = entry["download_url"]
+        license = entry["license"]
     else:
         raw_file = raw_root / f"{sid}.arff"
         df, types = load_arff(raw_file)
@@ -290,8 +307,14 @@ def prepare_one(spec, raw_root, out):
     source_rows = np.flatnonzero(keep.to_numpy()).astype(np.int64)
     df = df.loc[keep].reset_index(drop=True)
     labels = sorted(df[target].dropna().astype(str).unique().tolist())
-    assert len(labels) == 2 and df[target].notna().all(), (name, labels)
-    label_map = {v: i for i, v in enumerate(labels)}
+    if sid == "DATEFRUIT":
+        label_map = entry["target_mapping"]
+        if set(labels) != set(label_map) or set(label_map.values()) != {0, 1}:
+            raise ValueError(f"{name}: source classes do not match the binary target mapping")
+    else:
+        assert len(labels) == 2, (name, labels)
+        label_map = {v: i for i, v in enumerate(labels)}
+    assert df[target].notna().all(), (name, labels)
     y = df[target].astype(str).map(label_map).to_numpy(np.uint8)
     x = df.drop(columns=[target] + DROPS.get(sid, [])).copy()
     numeric_sentinels = {}

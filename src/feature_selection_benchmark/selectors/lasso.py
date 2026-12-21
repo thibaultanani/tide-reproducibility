@@ -16,7 +16,7 @@ class LassoSelector:
         "l1_ratio": 1.0,
         "C": 1.0,
         "solver": "saga",
-        "max_iter": 1000,
+        "max_iter": 10_000,
         "tol": 1e-4,
         "preprocessing": "StandardScaler fitted on Train only",
         "ranking": "absolute_standardized_coefficients",
@@ -27,7 +27,10 @@ class LassoSelector:
         model = make_pipeline(
             StandardScaler(),
             LogisticRegression(
-                l1_ratio=1, solver="saga", C=1, max_iter=1000, tol=1e-4, random_state=0
+                **{
+                    name: self.configuration[name]
+                    for name in ("l1_ratio", "solver", "C", "max_iter", "tol", "random_state")
+                }
             ),
         )
         model.fit(X, y)

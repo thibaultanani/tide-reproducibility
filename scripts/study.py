@@ -1,4 +1,35 @@
-"""Method and learner identifiers used in the paper and result tables."""
+"""Dataset panels, methods, and learners used in the benchmark."""
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PANEL_DIRECTORIES = {"historical": "benchmark30", "revision": "benchmark30-revision"}
+
+
+def dataset_entries(panel: str) -> list[dict]:
+    sources = ROOT / "data_sources"
+    original = json.loads((sources / "manifest.json").read_text(encoding="utf-8"))
+    if panel == "historical":
+        return original["datasets"]
+    if panel != "revision":
+        raise ValueError(f"Unknown dataset panel: {panel}")
+    change = json.loads((sources / "date_fruit.json").read_text(encoding="utf-8"))
+    return [
+        change["dataset"] if entry["id"] == change["replaces"] else entry
+        for entry in original["datasets"]
+    ]
+
+
+def dataset_panel_for_results(dataset_ids) -> str:
+    actual = set(dataset_ids)
+    for panel in PANEL_DIRECTORIES:
+        if actual == {entry["id"] for entry in dataset_entries(panel)}:
+            return panel
+    raise ValueError(
+        "Expected the full historical Authorship panel or the revised Date Fruit panel"
+    )
+
 
 LEARNERS = {
     "GNB": "gaussian_nb",
