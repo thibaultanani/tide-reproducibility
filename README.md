@@ -5,7 +5,8 @@ Reproduction package for the TiDE feature-selection study.
 - [Revised 80/20 benchmark](experiments/80-20/README.md) with one partition per
   dataset, 20 benchmark configurations and seven TiDE variants, including
   TiDE-Lite. This protocol uses the Date Fruit dataset and the corrected
-  search implementation.
+  search implementation. The [revised results](results/80-20/README.md) include
+  task-level scores, rankings and paired comparisons.
 - [Historical v1.0.0 benchmark](https://github.com/thibaultanani/tide-reproducibility/releases/tag/v1.0.0)
   with ten 60/20/20 partitions per dataset, 26 distinct configurations, and
   31,200 archived tasks. The instructions below reproduce that release using
@@ -13,13 +14,13 @@ Reproduction package for the TiDE feature-selection study.
 
 ## Code and data availability
 
-Use the [v1.0.0 release](https://github.com/thibaultanani/tide-reproducibility/releases/tag/v1.0.0)
-to cite the code and experimental results for this version of the study.
-The release includes the original task-level results and inputs to the paper's
-analyses. The 30 input datasets are obtained from their original providers
-through the preparation script. Dataset versions, source links, attributions,
-and reported terms are recorded in the
-[data manifest](data_sources/manifest.json).
+For the revised study, use the [80/20 code and instructions](experiments/80-20/README.md)
+and the [archived 80/20 results](results/80-20/README.md). To cite the historical
+study, use the [v1.0.0 release](https://github.com/thibaultanani/tide-reproducibility/releases/tag/v1.0.0).
+The preparation script obtains the input datasets from their original
+providers. Dataset versions, sources and reported terms are recorded in the
+[historical data manifest](data_sources/manifest.json) and the
+[Date Fruit manifest](data_sources/date_fruit.json).
 
 ## Set up the environment and prepare the data
 

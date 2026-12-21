@@ -22,6 +22,8 @@ methods.
   against All features on the same Test split. The eight-configuration ablation
   study adds TiDE-Lite to full TiDE and its six individual ablations.
 
+[Archived results and statistical comparisons](../../results/80-20/README.md)
+
 ## Reproduce the benchmark
 
 From the repository root, use Python 3.12 on Linux or macOS and install the
