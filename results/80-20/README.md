@@ -8,6 +8,8 @@ selection. Each final mask is scored on the corresponding 20% Test split.
 The partition had previously been examined during protocol development, so
 these results are exploratory. [Protocol and reproduction commands](../../experiments/80-20/README.md)
 
+[Figures 3–6, checkpoint traces, and budget analysis](analysis/README.md)
+
 ## Main comparison
 
 TiDE led the 20 configurations in mean Test rank (8.40) and mean Test

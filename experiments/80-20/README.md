@@ -58,6 +58,35 @@ mean Train-CV BA. Its results are written to separate directories.
 The [historical release](https://github.com/thibaultanani/tide-reproducibility/releases/tag/v1.0.0)
 contains the original 60/20/20 experiment and its archived results.
 
+## Reproduce Figures 3–6
+
+Regenerate the figures in PDF, PNG and SVG from the
+[archived analysis tables](../../results/80-20/analysis/README.md).
+
+```bash
+python -m pip install -r requirements.txt -r experiments/80-20/requirements-analysis.txt
+python experiments/80-20/render_figures.py
+```
+
+With the revised datasets prepared, replay the Train-CV searches or
+recompute the checkpoint Test scores as needed.
+
+```bash
+python experiments/80-20/replay_train_cv.py --panel search --workers 24
+python experiments/80-20/replay_train_cv.py --panel ablations --workers 24
+python experiments/80-20/score_budget_checkpoints.py --workers 4
+```
+
+The two replay commands verify each final mask and Train-CV score against the
+published selection and resume from completed task files. The ablation command
+uses the 120 archived full-TiDE trajectories by default. Pass
+`--full-tide-events runs/80-20/analysis/search/train_cv_events.csv.gz` to use
+newly replayed full-TiDE trajectories. The budget scorer uses the frozen
+published checkpoint masks by default and verifies the 960 full-budget Test
+scores and the All features baselines. Pass `--checkpoints` to use a reproduced
+checkpoint table. Analysis outputs are written under `runs/80-20/analysis/`
+and rendered figures under `runs/80-20/figures/`.
+
 ## Check the implementation
 
 After installing the pinned packages, run the focused regression tests for mask

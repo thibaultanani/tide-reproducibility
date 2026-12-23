@@ -1,0 +1,54 @@
+\subsection{Main Benchmark Results}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.10}
+\caption{Predictive performance, subset size, and recorded selection time for all 20 methods in the main benchmark. Methods are ordered by increasing mean Test rank.}
+\label{tab:appendix_main_benchmark_summary}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Method} &
+\shortstack[r]{\textbf{Mean Test}\\\textbf{BA (\%)}} &
+\shortstack[r]{\textbf{Mean Test}\\\textbf{rank}} &
+\shortstack[r]{\textbf{Mean selected}\\\textbf{features (\%)}} &
+\shortstack[r]{\textbf{Mean selection}\\\textbf{time (s)}} \\
+\midrule
+TiDE           &  83.27 &   8.40 &  49.98 & 469.01 \\
+DBDE           &  83.13 &   8.83 &  51.57 & 506.28 \\
+Local search   &  83.07 &   9.28 &  47.95 & 534.35 \\
+DE/rand/1/bin  &  83.11 &   9.32 &  51.07 & 514.81 \\
+GA             &  83.20 &   9.43 &  53.03 & 522.79 \\
+NSGA-II        &  83.15 &   9.45 &  38.08 & 335.62 \\
+DE/pbest/1/bin &  82.94 &   9.58 &  51.50 & 560.33 \\
+DE/best/1/bin  &  82.96 &   9.66 &  51.68 & 573.40 \\
+SFFS           &  83.08 &   9.73 &  47.27 & 187.31 \\
+SBFS           &  82.99 &   9.81 &  51.21 & 270.63 \\
+Binary JADE    &  82.92 &   9.91 &  51.47 & 458.07 \\
+SBS            &  82.86 &   9.97 &  47.21 &  97.00 \\
+Random search  &  82.81 &  10.70 &  50.89 & 516.87 \\
+SFS            &  82.81 &  10.82 &  52.17 &  57.36 \\
+MultiSURF      &  82.22 &  11.80 &  55.86 &  10.14 \\
+mRMR           &  82.20 &  12.10 &  56.05 &   0.48 \\
+RF importance  &  82.20 &  12.36 &  55.98 &   9.94 \\
+L1 Logistic    &  81.71 &  12.54 &  53.70 &  14.12 \\
+ANOVA          &  82.07 &  12.60 &  55.52 &   0.42 \\
+All features   &  80.66 &  13.72 & 100.00 &   0.00 \\
+\bottomrule
+\end{tabular}
+
+\par\vspace{0.5ex}
+\begin{minipage}{\linewidth}
+\footnotesize
+\emph{Notes.} Test balanced accuracy (BA), selected feature percentages,
+and recorded selection times were averaged across the 120
+dataset--learner pairs for each method. Test ranks were computed
+within each pair among all 20 methods, with average ranks for ties,
+and then averaged across pairs. The selected feature percentage is
+$100k/p$, where $k$ is the number of selected features and $p$ is the
+number of available features. Recorded selection time includes
+ranking or subset search and the associated Train-CV scoring where
+applicable. All features has zero selection time.
+\end{minipage}
+\end{table}

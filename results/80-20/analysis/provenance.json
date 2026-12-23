@@ -1,0 +1,70 @@
+{
+  "benchmark_results_commit": "1e32dfce207cbe2830535fe26b4a426a408acfa7",
+  "benchmark_protocol_sha256": "b104e53f97a73244ee4a0e29c4e077420caa59754f7b491bb7decaee873f6dba",
+  "checkpoint_interval": 500,
+  "distinct_mask_budget": 10000,
+  "elapsed_time_origin": "start of selector search on prepared Train-CV folds",
+  "search": {
+    "methods": [
+      "tide_gamma0",
+      "dbde_peng2016",
+      "local_search_restarts",
+      "de_rand1_bin",
+      "genetic_algorithm",
+      "nsga2",
+      "de_pbest1_bin",
+      "de_best1_bin"
+    ],
+    "tasks": 960,
+    "fixed_checkpoints": 19200,
+    "event_rows": 36989,
+    "local_replay_script_sha256": "23b6b4d9b242930bee29529aa29c0f37ed20e18a6bd0c8c5cc7d16118dcc6839",
+    "archived_task_results_sha256": "d3c077ad6a926ea287b9b4cacde7da8687a09c44a4f451463873a382eedda2b4"
+  },
+  "ablations": {
+    "methods": [
+      "tide_gamma0",
+      "tide_gamma0_anova_only",
+      "tide_gamma0_no_anchors",
+      "tide_gamma0_xor",
+      "tide_gamma0_fixed_tournament20",
+      "tide_gamma0_uniform_crossover",
+      "tide_gamma0_no_entropy_restart",
+      "tide_lite_cr05"
+    ],
+    "tasks": 960,
+    "reused_full_tide_tasks": 120,
+    "fixed_checkpoints": 19200,
+    "event_rows": 39737,
+    "local_replay_script_sha256": "2c877b21c70beab2494853edbf689aeddc3ac3b84e4980424b3a160adc1c908a",
+    "archived_task_results_sha256": "de5d8fa6618552d91720eae68d59bea0e608e09a754c8a336cd8a3f523e4d667"
+  },
+  "budget_description": {
+    "choices": 19200,
+    "distinct_dataset_learner_mask_combinations": 5540,
+    "bootstrap_draws": 10000,
+    "bootstrap_seed": 20261205
+  },
+  "file_sha256": {
+    "ablations/appendix-tide-ablation-summary.tex": "85ec0604d02912e0cd6c6eea835d67e8342ce353963386399fc6392c0775f64a",
+    "ablations/figure-6.pdf": "dc13e11ebf205048f86dbb204addcae65184cd5c45a771b85e03fe97cd8c5568",
+    "ablations/figure-6.png": "a3837135774cba757a0daccd74a3019067ae484d2d0cd8ef22352850b77a42b5",
+    "ablations/tide-ablation-statistical-comparison.tex": "2f383c6cc5d336ca926b3c36fdb581bc37ef7026683443b5f740d0e4e89add54",
+    "ablations/train_cv_checkpoints.csv.gz": "9a734677e83125317b789f0264c5d7bccf82b5786a15d6ba19a68c50ff556c36",
+    "ablations/train_cv_convergence_summary.csv": "841fe3d859ac68b2475115b6598c3d379049d4b6ca5a215fba434a7af0561697",
+    "ablations/train_cv_events.csv.gz": "5993d8a7b562c85c7ab7360dffeecddb2cf7d5fb7a3d5da93cbdc14ac78d9a86",
+    "budget/budget_gain_by_task.csv.gz": "321ae00da41b045e04c52377ab0ff53c4775fb66f150c8720620d55b9231e30a",
+    "budget/budget_gain_summary.csv": "263b5ec8457251e50a62c2c054908d59e78d280f85ea0b58a12a9062dfda7e3e",
+    "budget/figure-4.pdf": "0fd433d88dd9c5f6f08b6bece51831e0f4b74d7c2f026b3e4d6178d3e44bde36",
+    "budget/figure-4.png": "a7b5967c78328b676977919ea9086df3abc939ea6c4ad0f322d1dcfa176c71c7",
+    "search/figure-3.pdf": "6b1e89a69ff138e7b7ef5188821297509b4fb3ae7e8a22714c4c208374247a92",
+    "search/figure-3.png": "ee0331181a9a57e6ef894dfad004ffdb4158b36791d1764e79d477a49cbb01f2",
+    "search/train_cv_checkpoints.csv.gz": "19130d099a4b9e7c6849d445b6fb88484d592b01117fd0446ff64b665e6af5d1",
+    "search/train_cv_convergence_summary.csv": "c9fb09217abb516a3278c405d7e609e51bb41318eea956952ddfbc563dc9e58b",
+    "search/train_cv_events.csv.gz": "61d72a1d5fe264dde43694613b194bf7217de0a4887a06b20a1853adac1b88d1",
+    "tradeoffs/appendix-main-benchmark-summary.tex": "6b0db5b13b39390983831a0b3016fe4397ef6cf507d8e492b2bb09645056044d",
+    "tradeoffs/figure-5.pdf": "26443cc264ebfe59a0620311138cd3767517605b7c517ab29de0754cce784886",
+    "tradeoffs/figure-5.png": "e282cc6c55c4189d552f6460cb0fea4ff4f57f0930efce0780adde5d1ffc0cfb",
+    "tradeoffs/method_summary.csv": "892d1b9ddca19a463da3b891bfb9ace7fc5c471c28a4d2339edf5e85172f1273"
+  }
+}
