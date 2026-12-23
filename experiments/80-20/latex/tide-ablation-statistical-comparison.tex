@@ -1,0 +1,41 @@
+% Requires the booktabs, float, and amsmath packages.
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\caption{Overall paired differences in Test balanced accuracy and ranks between full TiDE and its seven variants across the 30 datasets. Positive values favour full TiDE.}
+\label{tab:tide_ablation_statistical_comparison}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{Balanced accuracy}}
+& \multicolumn{3}{c}{\textbf{Rank}}
+& \\
+\cmidrule(lr){2-4}
+\cmidrule(lr){5-7}
+\textbf{Variant}
+& $\boldsymbol{\Delta}$ \textbf{BA (pp)}
+& \textbf{95\% CI}
+& $\boldsymbol{p_{\mathrm{Holm}}}$
+& $\boldsymbol{\Delta R}$
+& \textbf{95\% CI}
+& $\boldsymbol{p_{\mathrm{Holm}}}$
+& \textbf{W/T/L (120)} \\
+\midrule
+@ROWS@
+\bottomrule
+\end{tabular}
+
+\par\vspace{0.5ex}
+\begin{minipage}{\linewidth}
+\footnotesize
+\emph{Notes.}
+$\Delta\mathrm{BA}=\mathrm{BA}_{\mathrm{TiDE}}-\mathrm{BA}_{\mathrm{variant}}$, in percentage points (pp).
+$\Delta R=R_{\mathrm{variant}}-R_{\mathrm{TiDE}}$, with ranks computed among all eight configurations within each dataset--learner pair.
+For each dataset, BA and rank differences are averaged across the four learners.
+The 95\% confidence intervals are unadjusted percentile intervals obtained by resampling datasets.
+Two-sided Wilcoxon signed-rank tests use the 30 paired dataset-level differences.
+Holm correction is applied separately to the seven BA and seven rank comparisons.
+W/T/L counts wins, ties, and losses for full TiDE in Test BA across the 120 dataset--learner pairs.
+\end{minipage}
+\end{table}

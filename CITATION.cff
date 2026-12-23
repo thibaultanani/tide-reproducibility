@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this reproduction package, please cite this software."
+type: software
+title: "TiDE feature-selection benchmark"
+authors:
+  - family-names: Anani
+    given-names: Thibault
+version: 2.0.0
+repository-code: "https://github.com/thibaultanani/tide-reproducibility"
+url: "https://github.com/thibaultanani/tide-reproducibility/releases/tag/v2.0.0"

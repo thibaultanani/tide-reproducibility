@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate manuscript Figures 3–6 from the published 80/20 analysis tables."""
+"""Regenerate manuscript Figures 2–6 from the published 80/20 analysis tables."""
 from __future__ import annotations
 
 import argparse
@@ -17,6 +17,8 @@ import pandas as pd
 
 from replay_train_cv import ANALYSIS, ARCHIVE, CHECKPOINTS, TIDE
 from run_pilot import RUNS
+from study import LEARNERS
+from summarize_results import rank_heatmap_table
 
 
 SEARCH_METHODS = {
@@ -66,6 +68,30 @@ ABLATION_METHODS = {
 }
 
 ABLATION_METHODS["tide_lite_cr05"] = ("TiDE-Lite", "#b74883")
+
+
+def draw_rank_heatmap(ranks: pd.DataFrame) -> plt.Figure:
+    columns = [*LEARNERS, "Overall"]
+    table = ranks.set_index("method_label")[columns]
+    values = table.to_numpy()
+    n_methods = len(table)
+    figure, axis = plt.subplots(figsize=(8.7, 13.2))
+    figure.subplots_adjust(left=.37, right=.96, top=.92, bottom=.095)
+    image = axis.imshow(values, cmap="RdYlGn_r", vmin=1, vmax=n_methods, aspect="auto")
+    axis.set_xticks(range(len(columns)), columns, fontsize=11.5, fontweight="bold")
+    axis.tick_params(length=0, top=False, bottom=False, labeltop=True, labelbottom=False)
+    axis.set_yticks(range(n_methods), table.index, fontsize=11.2, fontweight="bold")
+    axis.axvline(len(LEARNERS) - .5, color="#333333", linewidth=1.8)
+    minima = values.min(axis=0)
+    for (row, column), rank in np.ndenumerate(values):
+        axis.text(column, row, f"{rank:.2f}", ha="center", va="center", fontsize=10.4,
+                  fontweight="bold" if rank == minima[column] else "normal", color="#111111")
+    colorbar_axis = axis.inset_axes([.09, -.075, .82, .034])
+    colorbar = figure.colorbar(image, cax=colorbar_axis, orientation="horizontal")
+    colorbar.set_ticks([1, 5, 10, 15, n_methods])
+    colorbar.set_label("Mean test rank (lower is better)", fontsize=10.5, labelpad=3)
+    colorbar.ax.xaxis.set_label_position("top")
+    return figure
 
 
 def plot_labels(ax: plt.Axes, summary: pd.DataFrame, coords: dict[str, tuple[float, float]]) -> None:
@@ -377,6 +403,12 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     source = args.analysis
 
+    main_archive = ARCHIVE / "main"
+    heatmap = rank_heatmap_table(
+        pd.read_csv(main_archive / "ranking-overall.csv"),
+        pd.read_csv(main_archive / "ranking-by-learner.csv"),
+    )
+    save(draw_rank_heatmap(heatmap), args.output, "figure-2", facecolor="white")
     search = pd.read_csv(source / "search" / "train_cv_convergence_summary.csv")
     save(draw_search(search), args.output, "figure-3", facecolor="white")
     budget = pd.read_csv(source / "budget" / "budget_gain_summary.csv")
@@ -386,7 +418,7 @@ def main():
                          "xtick.labelsize":8.5, "ytick.labelsize":8.5, "legend.fontsize":8.5}):
         save(draw_tradeoffs(tradeoffs), args.output, "figure-5", facecolor="white", pad_inches=.18)
     save(ablation_panels(source), args.output, "figure-6")
-    print(f"Figures 3–6 written to {args.output}")
+    print(f"Figures 2–6 written to {args.output}")
 
 
 if __name__ == "__main__":

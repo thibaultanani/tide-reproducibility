@@ -1,0 +1,35 @@
+\subsection{Main Benchmark Results}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.10}
+\caption{Predictive performance, subset size, and recorded selection time for all 20 methods in the main benchmark. Methods are ordered by increasing mean Test rank.}
+\label{tab:appendix_main_benchmark_summary}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Method} &
+\shortstack[r]{\textbf{Mean Test}\\\textbf{BA (\%)}} &
+\shortstack[r]{\textbf{Mean Test}\\\textbf{rank}} &
+\shortstack[r]{\textbf{Mean selected}\\\textbf{features (\%)}} &
+\shortstack[r]{\textbf{Mean selection}\\\textbf{time (s)}} \\
+\midrule
+@ROWS@
+\bottomrule
+\end{tabular}
+
+\par\vspace{0.5ex}
+\begin{minipage}{\linewidth}
+\footnotesize
+\emph{Notes.} Test balanced accuracy (BA), selected feature percentages,
+and recorded selection times were averaged across the 120
+dataset--learner pairs for each method. Test ranks were computed
+within each pair among all 20 methods, with average ranks for ties,
+and then averaged across pairs. The selected feature percentage is
+$100k/p$, where $k$ is the number of selected features and $p$ is the
+number of available features. Recorded selection time includes
+ranking or subset search and the associated Train-CV scoring where
+applicable. All features has zero selection time.
+\end{minipage}
+\end{table}

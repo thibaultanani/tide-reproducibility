@@ -1,0 +1,58 @@
+\subsection{Exploratory Regression of TiDE's Relative Advantage}
+\label{app:tide_exploratory_regression}
+
+For dataset $d$ and learner $\ell$, the outcome $Y_{d,\ell}$ was the
+difference in Test BA, in percentage points, between TiDE and the
+arithmetic mean of the other 19 benchmark methods. We fitted the
+additive linear model
+\begin{equation}
+Y_{d,\ell} = \beta_0 + \beta_n \log_2(n_d) + \beta_p \log_2(p_d)
+  + \beta_I I_d + \alpha_\ell + \varepsilon_{d,\ell},
+\qquad \alpha_{\mathrm{GNB}}=0,
+\label{eq:tide_relative_advantage_regression}
+\end{equation}
+where $n_d$ is the number of observations, $p_d$ is the number of
+predictors, and $I_d=1-2\pi_d$, with $\pi_d$ the minority-class proportion.
+An index of zero indicates equal class proportions, and higher values
+indicate greater imbalance. The coefficients of $\log_2(n_d)$ and
+$\log_2(p_d)$ describe a doubling of the corresponding quantity.
+
+We fitted the model by ordinary least squares to the 120
+dataset--learner pairs, with CR1 standard errors clustered by dataset.
+Two-sided tests and marginal 95\% confidence intervals use a
+$t$ distribution with 29 degrees of freedom. The joint Wald test for
+the learner effects gave $F(3,29)=@WALD_F@$ ($@WALD_P@$).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Coefficients of the exploratory regression of TiDE's relative Test BA advantage. Estimates, cluster-robust standard errors, and confidence limits are in percentage points. GNB is the reference learner. The $p$-values are unadjusted.}
+\label{tab:tide_relative_advantage_coefficients}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Term} & \textbf{Estimate} & \textbf{CR1 SE} & \textbf{95\% CI} & $\boldsymbol{p}$ \\
+\midrule
+@COEFFICIENTS@
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:tide_relative_advantage_gnb_contrasts} compares GNB
+with each other learner and with their equally weighted mean.
+Holm adjustment was applied jointly to the four contrasts.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{GNB contrasts for TiDE's relative Test BA advantage, in percentage points. Positive estimates indicate a larger relative advantage with GNB. Confidence intervals are marginal and unadjusted.}
+\label{tab:tide_relative_advantage_gnb_contrasts}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Contrast} & \textbf{Estimate} & \textbf{CR1 SE} & \textbf{95\% CI} & $\boldsymbol{p}$ & $\boldsymbol{p_{\mathrm{Holm}}}$ \\
+\midrule
+@CONTRASTS@
+\bottomrule
+\end{tabular}
+\end{table}

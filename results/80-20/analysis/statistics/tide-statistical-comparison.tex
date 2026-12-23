@@ -1,0 +1,76 @@
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\caption{Overall paired differences in Test balanced accuracy and ranks between TiDE and the competing methods across the 30 datasets. Positive values favour TiDE.}
+\label{tab:tide_statistical_comparison}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{Balanced accuracy}}
+& \multicolumn{3}{c}{\textbf{Rank}}
+& \\
+\cmidrule(lr){2-4}
+\cmidrule(lr){5-7}
+\textbf{Method}
+& $\boldsymbol{\Delta}$ \textbf{BA (pp)}
+& \textbf{95\% CI}
+& $\boldsymbol{p_{\mathrm{Holm}}}$
+& $\boldsymbol{\Delta R}$
+& \textbf{95\% CI}
+& $\boldsymbol{p_{\mathrm{Holm}}}$
+& \textbf{W/T/L (120)} \\
+\midrule
+DBDE & $+0.14$ & $[-0.07,\,+0.37]$ & 0.672 & $+0.43$ & $[-0.55,\,+1.50]$ & 0.607 & 33/57/30 \\
+
+Local search & $+0.20$ & $[+0.03,\,+0.39]$ & 0.203 & $+0.88$ & $[-0.16,\,+1.93]$ & 0.266 & 42/51/27 \\
+
+DE/rand/1/bin & $+0.17$ & $[-0.03,\,+0.38]$ & 0.268 & $+0.92$ & $[+0.05,\,+1.75]$ & 0.217 & 36/57/27 \\
+
+GA & $+0.07$ & $[-0.12,\,+0.28]$ & 0.504 & $+1.02$ & $[+0.03,\,+2.07]$ & 0.266 & 40/52/28 \\
+
+NSGA-II & $+0.13$ & $[-0.08,\,+0.33]$ & 0.268 & $+1.05$ & $[+0.18,\,+1.93]$ & 0.217 & 40/60/20 \\
+
+DE/pbest/1/bin & $+0.34$ & $[+0.10,\,+0.60]$ & 0.232 & $+1.18$ & $[+0.30,\,+2.06]$ & 0.193 & 35/63/22 \\
+
+DE/best/1/bin & $+0.31$ & $[+0.11,\,+0.52]$ & 0.077 & $+1.26$ & $[+0.33,\,+2.18]$ & 0.193 & 42/53/25 \\
+
+SFFS & $+0.19$ & $[-0.03,\,+0.41]$ & 0.203 & $+1.33$ & $[+0.30,\,+2.36]$ & 0.193 & 50/36/34 \\
+
+SBFS & $+0.28$ & $[+0.11,\,+0.47]$ & 0.077 & $+1.41$ & $[+0.53,\,+2.28]$ & 0.074 & 41/51/28 \\
+
+Binary JADE & $+0.36$ & $[+0.09,\,+0.68]$ & 0.203 & $+1.51$ & $[+0.24,\,+2.84]$ & 0.194 & 51/33/36 \\
+
+SBS & $+0.41$ & $[+0.09,\,+0.73]$ & 0.157 & $+1.57$ & $[+0.65,\,+2.56]$ & 0.051 & 59/24/37 \\
+
+Random search & $+0.47$ & $[+0.15,\,+0.80]$ & 0.120 & $+2.30$ & $[+1.04,\,+3.58]$ & \textbf{0.037} & 61/23/36 \\
+
+SFS & $+0.46$ & $[+0.28,\,+0.65]$ & $\mathbf{<0.001}$ & $+2.42$ & $[+1.25,\,+3.56]$ & \textbf{0.012} & 60/27/33 \\
+
+MultiSURF & $+1.06$ & $[+0.59,\,+1.55]$ & \textbf{0.007} & $+3.40$ & $[+1.72,\,+4.88]$ & \textbf{0.008} & 77/14/29 \\
+
+mRMR & $+1.07$ & $[+0.66,\,+1.56]$ & $\mathbf{<0.001}$ & $+3.70$ & $[+2.23,\,+5.13]$ & \textbf{0.003} & 74/14/32 \\
+
+RF importance & $+1.07$ & $[+0.47,\,+1.72]$ & \textbf{0.009} & $+3.96$ & $[+2.09,\,+5.73]$ & \textbf{0.013} & 78/15/27 \\
+
+L1 Logistic & $+1.57$ & $[+0.92,\,+2.31]$ & $\mathbf{<0.001}$ & $+4.14$ & $[+2.38,\,+5.78]$ & \textbf{0.003} & 75/16/29 \\
+
+ANOVA & $+1.21$ & $[+0.72,\,+1.76]$ & $\mathbf{<0.001}$ & $+4.20$ & $[+2.67,\,+5.69]$ & \textbf{0.002} & 78/14/28 \\
+
+All features & $+2.61$ & $[+1.74,\,+3.63]$ & $\mathbf{<0.001}$ & $+5.32$ & $[+4.05,\,+6.57]$ & $\mathbf{<0.001}$ & 84/12/24 \\
+\bottomrule
+\end{tabular}
+
+\par\vspace{0.5ex}
+\begin{minipage}{\linewidth}
+\footnotesize
+\emph{Notes.}
+$\Delta\mathrm{BA}=\mathrm{BA}_{\mathrm{TiDE}}-\mathrm{BA}_{\mathrm{competitor}}$, in percentage points (pp).
+$\Delta R=R_{\mathrm{competitor}}-R_{\mathrm{TiDE}}$, with ranks computed among all 20 methods.
+Ranks are computed from Test BA, with average ranks for ties.
+For each dataset, BA and rank differences are averaged across the four learners. Confidence intervals are unadjusted 95\% dataset-bootstrap intervals.
+$p_{\mathrm{Holm}}$ values are from two-sided Wilcoxon signed-rank tests on the 30 paired dataset-level differences, corrected separately within the 19 BA and 19 rank comparisons.
+Bold values indicate $p_{\mathrm{Holm}}<0.05$.
+Win--tie--loss counts refer to Test BA across the 120 dataset--learner pairs.
+\end{minipage}
+\end{table}

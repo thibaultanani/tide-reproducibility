@@ -177,30 +177,38 @@ def paired_summary(differences):
     }
 
 
+def ranking_rows(frame, scores, labels, reference, contrast=None):
+    ranks = scores.round(12).rank(axis=1, ascending=False, method="average").mean()
+    places = ranks.round(12).rank(method="min").astype(int)
+    selected_pct = frame.groupby("method").selected_pct.mean()
+    return [
+        {
+            "method": method, "method_label": labels[method],
+            "place": int(places[method]), "mean_test_rank": float(ranks[method]),
+            "mean_test_ba_pct": 100 * float(scores[method].mean()),
+            "mean_selected_pct": float(selected_pct[method]),
+            **({"contrast": contrast} if contrast else {}),
+            **paired_summary(scores[reference] - scores[method] if contrast
+                             else scores[method] - scores[reference]),
+        }
+        for method in sorted(labels, key=lambda method: (places[method], method))
+    ]
+
+
 def export_summary(output, results, control_method=CONTROL, ranking_name="ranking.csv"):
     frame = pd.DataFrame(results)
     scores = frame.pivot(index=["dataset", "learner"], columns="method", values="test_ba")
     main = scores[list(MAIN)]
     if main.isna().any().any() or (control_method is not None and scores[control_method].isna().any()):
         raise ValueError("Incomplete paired Test scores")
-    ranks = main.round(12).rank(axis=1, ascending=False, method="average").mean()
-    places = ranks.round(12).rank(method="min").astype(int)
-    selected_pct = frame.groupby("method").selected_pct.mean()
-    leaderboard = [
-        {
-            "method": method, "method_label": MAIN[method],
-            "place": int(places[method]), "mean_test_rank": float(ranks[method]),
-            "mean_test_ba_pct": 100 * float(main[method].mean()),
-            "mean_selected_pct": float(selected_pct[method]),
-            **paired_summary(main[method] - main["all"]),
-        }
-        for method in sorted(MAIN, key=lambda method: (places[method], method))
-    ]
+    leaderboard = ranking_rows(frame, main, MAIN, "all")
     write_csv(output / ranking_name, leaderboard)
-    print(f"TiDE: place {places[TIDE]}/{len(MAIN)}, mean Test rank {ranks[TIDE]:.3f}", flush=True)
+    tide = next(row for row in leaderboard if row["method"] == TIDE)
+    print(f"TiDE: place {tide['place']}/{len(MAIN)}, mean Test rank {tide['mean_test_rank']:.3f}", flush=True)
     if control_method is None:
         return
     control = paired_summary(scores[TIDE] - scores[control_method])
+    selected_pct = frame.groupby("method").selected_pct.mean()
     write_csv(output / "penalty_comparison.csv", [{
         **control,
         "contrast": "TiDE lambda=2 minus TiDE lambda=0",
@@ -422,6 +430,9 @@ def run(output, workers, data_root, entries, budget, pilot=None, reuse=None, lea
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    by_id = {entry["id"]: entry for entry in dataset_entries("revision")}
+    parser.add_argument("--dataset", metavar="ID", help="Run only this dataset from the revised panel.")
+    parser.add_argument("--budget", type=int, default=BUDGET, help="Maximum number of distinct masks per wrapper.")
     parser.add_argument("--learners", choices=LEARNERS, nargs="+", default=list(LEARNERS))
     parser.add_argument("--lambda", dest="penalty", choices=(0.0, PENALTY), type=float, default=0.0)
     parser.add_argument("--workers", type=int, default=24)
@@ -431,23 +442,32 @@ def main():
         parser.error("--workers must be at least one")
     if len(set(args.learners)) != len(args.learners):
         parser.error("--learners must list each learner once")
-    datasets = dataset_entries("revision")
+    if not 1 <= args.budget <= BUDGET:
+        parser.error(f"--budget must be between 1 and {BUDGET}")
+    if args.dataset and args.dataset not in by_id:
+        parser.error(f"Unknown dataset ID: {args.dataset}")
+    datasets = [by_id[args.dataset]] if args.dataset else list(by_id.values())
+    partial = bool(args.dataset) or args.budget != BUDGET
     earlier = RUNS / "gnb-comparison"
     pilot_dir = RUNS / "results"
-    zero_root = args.output or RUNS / "lambda0-comparison"
+    root = RUNS
+    if partial:
+        panel = args.dataset or "all"
+        root = RUNS / "smoke" / f"{panel}-budget-{args.budget}"
+    zero_root = args.output or root / "lambda0-comparison"
     combined = []
     for learner in args.learners:
         name = f"{learner.lower()}-comparison-l1-converged"
         corrected = RUNS / name
+        pilot = reuse = None
         if not args.penalty:
             output = args.output if args.output and len(args.learners) == 1 else zero_root / learner.lower()
-            pilot = None
-            reuse = corrected if (corrected / "results.csv").is_file() else None
+            reuse = corrected if not partial and (corrected / "results.csv").is_file() else None
         elif args.output is None:
-            output = RUNS / name
+            output = root / name
         else:
             output = args.output if len(args.learners) == 1 else args.output / name
-        if args.penalty:
+        if args.penalty and not partial:
             pilot = pilot_dir if learner in ("GNB", "NC") and (pilot_dir / "results.csv").is_file() else None
             reuse = earlier if learner == "GNB" and pilot is not None and (earlier / "results.csv").is_file() else None
         output.mkdir(parents=True, exist_ok=True)
@@ -456,7 +476,7 @@ def main():
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 parser.exit(1, f"Another comparison is using {output}\n")
-            run(output, args.workers, BENCHMARK, datasets, BUDGET, pilot, reuse, learner=learner, penalty=args.penalty)
+            run(output, args.workers, BENCHMARK, datasets, args.budget, pilot, reuse, learner=learner, penalty=args.penalty)
             if not args.penalty and len(args.learners) > 1:
                 results = pd.read_csv(output / "results.csv", float_precision="round_trip")
                 combined.extend(results.to_dict("records"))

@@ -129,7 +129,7 @@ def bootstrap(values: np.ndarray) -> tuple[float, float]:
 
 
 def ablation_comparison(
-    values: pd.DataFrame, *, is_rank: bool
+    values: pd.DataFrame, *, is_rank: bool, variants: dict[str, str] = ABLATIONS
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     # Positive differences always favour full TiDE. Ranks are better when lower.
     direction = -1 if is_rank else 100
@@ -138,7 +138,7 @@ def ablation_comparison(
     pairwise = pairwise.mask(pairwise.abs().le(TOL), 0)
     dataset_deltas = pairwise.groupby(level="dataset").mean()
     rows = []
-    for method in ABLATIONS:
+    for method, label in variants.items():
         dataset_values = dataset_deltas[method].to_numpy()
         ci_low, ci_high = bootstrap(dataset_values)
         # Round before ranking signed differences to avoid floating-point tie artifacts.
@@ -152,7 +152,7 @@ def ablation_comparison(
         rows.append(
             dict(
                 method=method,
-                label=ABLATIONS[method],
+                label=label,
                 delta=dataset_values.mean(),
                 ci_low=ci_low,
                 ci_high=ci_high,

@@ -1,0 +1,40 @@
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\caption{Overall paired differences in Test balanced accuracy and ranks between TiDE and the competing methods across the 30 datasets. Positive values favour TiDE.}
+\label{tab:tide_statistical_comparison}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{Balanced accuracy}}
+& \multicolumn{3}{c}{\textbf{Rank}}
+& \\
+\cmidrule(lr){2-4}
+\cmidrule(lr){5-7}
+\textbf{Method}
+& $\boldsymbol{\Delta}$ \textbf{BA (pp)}
+& \textbf{95\% CI}
+& $\boldsymbol{p_{\mathrm{Holm}}}$
+& $\boldsymbol{\Delta R}$
+& \textbf{95\% CI}
+& $\boldsymbol{p_{\mathrm{Holm}}}$
+& \textbf{W/T/L (120)} \\
+\midrule
+@ROWS@
+\bottomrule
+\end{tabular}
+
+\par\vspace{0.5ex}
+\begin{minipage}{\linewidth}
+\footnotesize
+\emph{Notes.}
+$\Delta\mathrm{BA}=\mathrm{BA}_{\mathrm{TiDE}}-\mathrm{BA}_{\mathrm{competitor}}$, in percentage points (pp).
+$\Delta R=R_{\mathrm{competitor}}-R_{\mathrm{TiDE}}$, with ranks computed among all 20 methods.
+Ranks are computed from Test BA, with average ranks for ties.
+For each dataset, BA and rank differences are averaged across the four learners. Confidence intervals are unadjusted 95\% dataset-bootstrap intervals.
+$p_{\mathrm{Holm}}$ values are from two-sided Wilcoxon signed-rank tests on the 30 paired dataset-level differences, corrected separately within the 19 BA and 19 rank comparisons.
+Bold values indicate $p_{\mathrm{Holm}}<0.05$.
+Win--tie--loss counts refer to Test BA across the 120 dataset--learner pairs.
+\end{minipage}
+\end{table}

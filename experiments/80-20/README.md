@@ -58,7 +58,31 @@ mean Train-CV BA. Its results are written to separate directories.
 The [historical release](https://github.com/thibaultanani/tide-reproducibility/releases/tag/v1.0.0)
 contains the original 60/20/20 experiment and its archived results.
 
-## Reproduce Figures 3–6
+### Quick end-to-end check
+
+```bash
+python scripts/prepare_data.py --dataset-panel revision --dataset date_fruit
+python experiments/80-20/run_gnb_comparison.py --dataset date_fruit --learners GNB --budget 200 --workers 2
+```
+
+This runs all 20 configurations and writes to
+`runs/80-20/smoke/date_fruit-budget-200/lambda0-comparison/gnb/`.
+
+## Reproduce the statistical analyses and Figure 2
+
+```bash
+python -m pip install -r requirements.txt -r experiments/80-20/requirements-analysis.txt
+python experiments/80-20/summarize_results.py --verify-archive --heatmap
+```
+
+The script rebuilds the rankings, paired Test BA and rank comparisons,
+dataset-bootstrap confidence intervals, Holm-adjusted signed-rank tests
+and exploratory learner regression from the two task tables under
+`results/80-20/`. It writes the CSVs, LaTeX tables and rank heatmap
+under `runs/80-20/statistics/`. The `--verify-archive` flag also
+checks the rebuilt statistics and the published archive fingerprints.
+
+## Reproduce Figures 2–6
 
 Regenerate the figures in PDF, PNG and SVG from the
 [archived analysis tables](../../results/80-20/analysis/README.md).
@@ -89,8 +113,8 @@ and rendered figures under `runs/80-20/figures/`.
 
 ## Check the implementation
 
-After installing the pinned packages, run the focused regression tests for mask
-repair, caching, stagnation and the Local Search budget from the repository root.
+After installing the pinned packages, run the focused regression tests
+and the synthetic end-to-end 80/20 check from the repository root.
 
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests

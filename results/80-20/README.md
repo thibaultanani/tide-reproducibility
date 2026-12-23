@@ -5,10 +5,9 @@ datasets in the revised panel (Date Fruit in place of Authorship), four
 learners (GNB, NC, OLS and DT), and the shared unpenalized objective
 (`λ = 0`). The 80% training split uses five fixed stratified CV folds for
 selection. Each final mask is scored on the corresponding 20% Test split.
-The partition had previously been examined during protocol development, so
-these results are exploratory. [Protocol and reproduction commands](../../experiments/80-20/README.md)
+[Protocol and reproduction commands](../../experiments/80-20/README.md)
 
-[Figures 3–6, checkpoint traces, and budget analysis](analysis/README.md)
+[Figures 2–6, statistical tables, checkpoint traces, and budget analysis](analysis/README.md)
 
 ## Main comparison
 
@@ -56,7 +55,7 @@ Full TiDE achieved a mean Test rank of 4.35 and Test balanced accuracy of
   tests use Holm adjustment separately for Test BA and rank in each study.
   The exploratory regression clusters standard errors by dataset and uses
   log₂ sample size, log₂ predictor count and class imbalance as covariates.
-  Its BA effects are in percentage points. [Statistical routines](../../scripts/summarize.py)
+  Its BA effects are in percentage points. [Statistical reproduction commands](../../experiments/80-20/README.md#reproduce-the-statistical-analyses-and-figure-2)
 - The archive contains the terminal masks and scores. The protocol manifest
   records the data, split and implementation checksums and the fingerprints
   of the source exports. [Protocol manifest](protocol.json)
